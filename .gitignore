@@ -10,3 +10,11 @@ dist/
 # personal job data exports: never commit
 supabase/setup_new_project.sql
 supabase/migrations/*_import_jobs.sql
+
+# Private data: never commit (WhatsApp session, personal profile, CVs)
+inbox-agent/.wwebjs_auth*/
+.wwebjs_auth*/
+.wwebjs_cache/
+candidate_profile.json
+application_tracker.md
+resumes/
