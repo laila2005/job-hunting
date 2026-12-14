@@ -1,6 +1,10 @@
 const { Client } = require('pg');
 
-const password = 'REDACTED';
+const password = process.env.DB_PASSWORD;
+if (!password) {
+  console.error('Set DB_PASSWORD before running this script.');
+  process.exit(1);
+}
 const database = 'postgres';
 const user = 'postgres';
 

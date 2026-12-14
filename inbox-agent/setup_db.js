@@ -1,6 +1,10 @@
 const { Client } = require('pg');
 
-const connectionString = 'postgresql://postgres:REDACTED@db.wpxtstbquvbsiqgoqwma.supabase.co:5432/postgres';
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  console.error('Set DATABASE_URL (Supabase Postgres connection string) before running this script.');
+  process.exit(1);
+}
 
 const client = new Client({
   connectionString,
