@@ -1,94 +1,85 @@
-# 🚀 Autonomous AI Career Partner & Job Hunting Pipeline
+# 🎯 AI Job-Hunting Platform
 
-An end-to-end, autonomous AI pipeline designed to completely automate the job-hunting process. Built for **Laila**, a 3rd-year Software Engineering student, this system continuously scours the internet for high-quality backend engineering internships, evaluates them using Google Gemini 2.5 Pro against her specific skills, and alerts her in real-time.
+An autonomous job-search pipeline with a real-time dashboard. A background daemon finds and scores fresh software roles against my profile with Google Gemini, prepares an application pack for each one, and pings me when something is worth acting on. The dashboard is where I review, apply and track everything.
 
-It features a **Node.js Autonomous Daemon** running on a local server, connected via Supabase Realtime to a **Next-Gen React Dashboard** deployed on Vercel.
+**[▶ Try the live demo](https://job-hunting-eosin.vercel.app/?demo=1)** · runs the full interface on invented sample data, no sign-in, nothing real or saved
 
----
+| Dashboard | Job board |
+| :-: | :-: |
+| ![Dashboard with live telemetry and today's top moves](docs/screenshots/dashboard.webp) | ![Job board with an apply-today ranking, closing-soon and follow-up panels](docs/screenshots/job-board.webp) |
+| **Application tracker** | **On mobile** |
+| ![Application tracker with status distribution](docs/screenshots/application-tracker.webp) | <img src="docs/screenshots/mobile.webp" alt="Dashboard on a phone" width="220"> |
 
-## ✨ Core Architecture
+## What it does
 
-The platform is split into three main highly-integrated components:
+- **Finds jobs.** A scraper runs on a schedule (a GitHub Action daily, plus the local daemon) across job boards, and keeps only current listings.
+- **Scores them.** Each posting is evaluated by Google Gemini against my CV for fit and skill gaps.
+- **Prepares the application.** Every promising job gets an *apply pack*: a tailored cover note, answers to common form questions, and a private CV download.
+- **Ranks my day.** "Apply today: your top 5" is ranked by fit, deadline and competition. Closing-soon and follow-up-due panels keep me from missing anything.
+- **Tracks the pipeline.** Application tracker, networking CRM, interview coach and mock interviews, salary and company intelligence, offer negotiation helper.
+- **Reaches me where I am.** A WhatsApp daily digest, and a chat panel wired to the local agent through Supabase Realtime.
 
-### 1. 🤖 The Autonomous Daemon (`/inbox-agent`)
-A resilient, always-on Node.js background service that acts as the brain of the operation.
-*   **Web Scraper (`live_scraper.js`)**: Runs hourly via cron. Scrapes Wuzzuf, LinkedIn, and university portals to find fresh Software Engineering and Backend developer roles.
-*   **AI Evaluator**: Pipes the scraped jobs directly into **Google Gemini 2.5 Pro**. The LLM evaluates the job description against Laila's personal CV, scoring it on an ATS-compatibility scale and highlighting potential skill gaps.
-*   **WhatsApp Web Bridge**: Integrates with `whatsapp-web.js` to instantly ping Laila's phone when a "Platinum" (high-match) job is found.
-*   **Cloud Synchronizer**: Pushes evaluated jobs, telemetry logs, and state updates to a Google Sheet and Supabase.
+## Architecture
 
-### 2. 🌐 The Command Dashboard (`/dashboard`)
-An ultra-premium, dark-mode, glassmorphism React application built with Vite and deployed on Vercel. It serves as the visual command center.
-*   **Live Telemetry Stream**: A continuous, real-time feed of the daemon's internal thoughts, scraped jobs, and AI evaluations.
-*   **AI Commander (Terminal)**: A sleek chat interface wired directly to the local daemon via **Supabase Realtime**. You can issue commands from your phone anywhere in the world (e.g., `/scrape`, `/status`, `/cv`), and the daemon will process it and reply instantly.
-*   **Career Strategy Board**: A dynamic view fetching data from Supabase. It includes an actionable TODO list for closing skill gaps and a dynamic **Radar Chart** (built with Recharts) mapping current skills against 2026 market demands.
-*   **Networking CRM**: A built-in Kanban/Table system to track networking contacts, coffee chats, and application statuses.
+```
+ Job boards ──► Scraper (Node.js, cron / GitHub Actions)
+                      │
+                      ▼
+        Daemon (Node.js) ── Gemini evaluation ── WhatsApp digest
+                      │
+                      ▼
+          Supabase (PostgreSQL + Realtime + Auth, row-level security)
+                      ▲
+                      │
+        React dashboard (Vite, Recharts) on Vercel
+```
 
-### 3. ☁️ The Supabase Cloud Data Layer
-The entire system state is synchronized through a PostgreSQL cloud database on Supabase.
-*   **`agent_chat`**: Powers the bidirectional realtime chat between the Vercel frontend and the local Node.js daemon.
-*   **`skill_metrics`**: Stores dynamic skill evaluation scores.
-*   **`action_items`**: Tracks strategic career moves.
-*   **`networking_contacts`**: Stores CRM data.
+| Part | Folder | Notes |
+| --- | --- | --- |
+| Daemon and scrapers | `inbox-agent/` | Node.js, Puppeteer, `node-cron`, Gemini SDK |
+| Dashboard | `dashboard/` | React 19, Vite, Recharts, Supabase client |
+| Database | `supabase/migrations/` | Tables, row-level-security lock-down |
+| Scheduled scrape | `.github/workflows/scraper.yml` | Daily at 08:00 UTC, also runnable by hand |
 
----
+## The recruiter demo
 
-## 🛠️ Technology Stack
+Open the dashboard with `?demo=1` and it runs the whole real interface on an **in-memory fake database**: no network requests, no sign-in, no personal data. Everything you see is invented sample data, and the AI commander is switched off (it talks to my local agent in the real app). The code is in `dashboard/src/demo/`.
 
-*   **Frontend**: React, Vite, Recharts, Vanilla CSS (Glassmorphism & Micro-animations)
-*   **Backend Daemon**: Node.js, Puppeteer, `whatsapp-web.js`, `node-cron`
-*   **AI Engine**: Google Gemini 2.5 Pro SDK (`@google/genai`)
-*   **Database & Realtime**: Supabase (PostgreSQL), Google Sheets API
-*   **Hosting**: Vercel (Frontend), Local Server (Daemon)
+## Run it yourself
 
----
+**Requirements:** Node.js 18+, a Supabase project, a Google Gemini API key.
 
-## 🚀 Getting Started
-
-### Prerequisites
-*   Node.js (v18+)
-*   A Supabase Project
-*   A Google Gemini API Key
-*   A WhatsApp account (for the bot)
-
-### 1. Database Setup
-Execute the `supabase_schema.sql` script in your Supabase SQL editor to provision the required tables and enable Realtime on `agent_chat`.
-
-### 2. Backend Daemon Setup
-1. Navigate to the `inbox-agent` directory:
+1. **Database.** Run the files in `supabase/migrations/` in the Supabase SQL editor, in order.
+2. **Daemon.**
    ```bash
    cd inbox-agent
    npm install
-   ```
-2. Create a `.env` file based on `.env.example` and add your `GEMINI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_KEY`.
-3. Start the daemon:
-   ```bash
+   cp .env.example .env   # add SUPABASE_URL, SUPABASE_KEY, GEMINI_API_KEY
    node index.js
    ```
-4. A QR code will appear in the terminal. Scan it with WhatsApp (Linked Devices) to authenticate the notification bot.
-
-### 3. Frontend Dashboard Setup
-1. Navigate to the `dashboard` directory:
+3. **Dashboard.**
    ```bash
    cd dashboard
    npm install
-   ```
-2. Create a `.env` file with your `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-3. Start the development server:
-   ```bash
+   echo "VITE_SUPABASE_URL=..." > .env   # plus VITE_SUPABASE_ANON_KEY
    npm run dev
    ```
-4. Or build for production (what Vercel does automatically):
-   ```bash
-   npm run build
-   ```
+
+Personal files (`candidate_profile.json`, `resumes/`, the WhatsApp session) are git-ignored. You supply your own.
+
+## Security notes
+
+This project handles personal data, so it is built defensively:
+
+- The dashboard sits behind **Supabase Auth**; row-level security is on every table (`supabase/migrations/…_lock_down.sql`).
+- CV and cover-letter downloads **fail closed** when there is no verified identity.
+- A command-injection bug in the chat daemon was fixed, the chat-to-WhatsApp relay is disabled, and posting links are rendered only if they are `http(s)`.
+- Secrets live in `.env` files and are never committed.
+
+## Tech stack
+
+React · Vite · Recharts · Node.js · Puppeteer · `node-cron` · Google Gemini · Supabase (PostgreSQL, Realtime, Auth) · GitHub Actions · Vercel · optional local Ollama for the quick-answer panel
 
 ---
 
-## 🔒 Security & Persistence
-*   **Resiliency**: The scraper daemon runs on a strict hourly cron schedule. If the process crashes, the cron scheduler ensures it resurrects automatically on the next tick.
-*   **Lock Bypassing**: Custom startup logic forcefully clears corrupted Puppeteer session locks (`.wwebjs_auth`) to guarantee the bot boots unattended.
-*   **Cloud Isolation**: The dashboard does not talk to the backend via insecure local HTTP ports. All bidirectional communication is safely routed through Supabase Postgres replication.
-
----
-*Built autonomously by Antigravity AI for Laila.*
+Built by [Laila Mohamed Fikry](https://my-portfolio-mm2c.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/laila-mohamed23/)
