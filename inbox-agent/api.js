@@ -6,7 +6,13 @@ const { GoogleGenAI } = require('@google/genai');
 require('dotenv').config();
 
 const app = express();
-app.use(cors());
+// Local tool: only pages served from this machine may call the API
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return cb(null, true);
+    return cb(new Error('Origin not allowed'));
+  },
+}));
 app.use(express.json());
 
 const dbPath = path.join(__dirname, 'strategy_db.json');
@@ -160,6 +166,7 @@ app.post('/api/networking/contacts', (req, res) => {
 });
 
 const PORT = 3001;
-app.listen(PORT, () => {
+// Bind to loopback only so other devices on the network cannot reach this unauthenticated API
+app.listen(PORT, '127.0.0.1', () => {
   console.log(`🚀 Career Partner API running on http://localhost:${PORT}`);
 });
