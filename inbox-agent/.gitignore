@@ -5,3 +5,6 @@ node_modules/
 *.pdf
 .puppeteer/
 .wwebjs_digest
+
+# scraper output: never commit
+inbox-agent/screenshots/
