@@ -8,3 +8,6 @@ node_modules/
 
 # scraper output: never commit
 inbox-agent/screenshots/
+*_test.html
+*_dom.html
+ddg_lite.html
